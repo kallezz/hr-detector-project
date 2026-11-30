@@ -12,10 +12,13 @@ class PeakDetector:
     
     def reset(self):
         self._window = None
+        self._recent = []
         self._write_pos = 0
         self._since_update = 0
         self._threshold = 0
         self._amplitude = 0
+        self._low = 0
+        self._high = 0
         self._previous = None
         self._sample_index = 0
         self._last_beat_index = None
@@ -25,13 +28,17 @@ class PeakDetector:
         
         
     def get_bpm(self):
-        if not self._intervals or self._signal_lost():
+        if not self._intervals or self._signal_lost() or not self._is_steady():
             return None
         mean_interval = sum(self._intervals) / len(self._intervals)
-        return self._samples_per_minute / mean_interval
+        bpm = self._samples_per_minute / mean_interval
+        if bpm < Analysis.MIN_PLAUSIBLE_BPM or bpm > Analysis.MAX_PLAUSIBLE_BPM:
+            return None
+        return bpm
     
     
     def update(self, sample):
+        sample = self._smooth(sample)
         if self._window is None:
             self._window = [sample] * self._window_size
         self._store_sample(sample)
@@ -41,6 +48,12 @@ class PeakDetector:
         if beat:
             self._register_beat()
         return beat
+
+    def _smooth(self, sample):
+        self._recent.append(sample)
+        if len(self._recent) > Analysis.SMOOTHING_WINDOW:
+            self._recent.pop(0)
+        return sum(self._recent) // len(self._recent)
     
     
     def _store_sample(self, sample):
@@ -56,11 +69,13 @@ class PeakDetector:
         low = min(self._window)
         high = max(self._window)
         self._amplitude = high - low
+        self._low = low
+        self._high = high
         self._threshold = low + int(self._amplitude * Analysis.PEAK_THRESHOLD_RATIO)
 
 
     def _is_beat(self, sample):
-        if self._previous is None or self._amplitude < Analysis.MIN_SIGNAL_AMPLITUDE:
+        if self._previous is None or not self._has_signal():
             return False
         crossed_up = self._previous < self._threshold <= sample
         return crossed_up and self._far_from_last_beat()
@@ -98,6 +113,22 @@ class PeakDetector:
                 for i in range(count)]
     
     
+    def _has_signal(self):
+        return Analysis.MIN_SIGNAL_AMPLITUDE <= self._amplitude <= Analysis.MAX_SIGNAL_AMPLITUDE
+
+    def _is_steady(self):
+        mean_interval = sum(self._intervals) / len(self._intervals)
+        spread = max(self._intervals) - min(self._intervals)
+        return spread <= mean_interval * Analysis.MAX_PPI_CHANGE_RATIO
+
+    def get_signal_level(self):
+        if self._window is None or not self._has_signal() or self.get_bpm() is None:
+            return None
+        newest = self._window[(self._write_pos - 1) % self._window_size]
+        level = (newest - self._low) / (self._high - self._low)
+        return min(1.0, max(0.0, level))
+    
+    
     def _signal_lost(self):
         return (self._sample_index - self._last_beat_index) > self._max_interval
     
@@ -109,3 +140,4 @@ class PeakDetector:
         self._intervals.append(interval)
         if len(self._intervals) > Analysis.BEATS_TO_AVERAGE:
             self._intervals.pop(0)
+

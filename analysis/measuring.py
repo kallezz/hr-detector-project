@@ -1,4 +1,3 @@
-from machine import ADC, Pin
 from fifo import Fifo
 from piotimer import Piotimer
 from config import Pins, Sampling
@@ -43,28 +42,4 @@ def update_bpm(sampler, detector):
     if bpm is None:
         return None
     return round(bpm)
-
-
-if __name__ == "__main__":
-    from analysis.threshold import PeakDetector
-    from analysis.ppi_recorder import PpiRecorder
-    from analysis.hrv import HrvAnalysis
-
-    sampler = PpgSampler(PPGSensor())
-    detector = PeakDetector()
-    recorder = PpiRecorder()
-    sampler.start()
-    while not recorder.is_done():
-        for sample in sampler.read_new_samples():
-            if detector.update(sample):
-                recorder.add(detector.get_last_ppi_ms())
-                bpm = detector.get_bpm()
-                if bpm is not None:
-                    print("BPM: {:.0f}".format(bpm))
-
-    result = HrvAnalysis(recorder.get_ppis())
-    print("Mean PPI: {:.0f} ms".format(result.mean_ppi))
-    print("Mean HR: {:.0f} bpm".format(result.mean_hr))
-    print("RMSSD: {:.0f} ms".format(result.rmssd))
-    print("SDNN: {:.0f} ms".format(result.sdnn))
 

@@ -33,7 +33,8 @@ class Analysis:
     SMOOTHING_WINDOW = 5
     THRESHOLD_WINDOW_S = 2          
     THRESHOLD_UPDATE_SAMPLES = 25   
-    MIN_SIGNAL_AMPLITUDE = 700      
+    MIN_SIGNAL_AMPLITUDE = 700
+    MAX_SIGNAL_AMPLITUDE = 7000
     BEATS_TO_AVERAGE = 5
     MAX_PPI_CHANGE_RATIO = 0.3
 
@@ -92,6 +93,7 @@ class ScreenId:
 
 class Ui:
     START_SCREEN = ScreenId.STARTUP
+    LED_MAX_BRIGHTNESS = 20
     ERROR_RETURN_TIMEOUT_S = 3       # from the error screen in the criteria
     MENU_ITEMS = ("Measure HR", "HRV analysis", "Kubios", "History")
     MENU_TARGETS = (ScreenId.HEART_RATE, ScreenId.HRV, ScreenId.KUBIOS, ScreenId.HISTORY)

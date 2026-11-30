@@ -15,14 +15,12 @@ class HeartRateScreen(Screen):
         self._detector = None
         self._led = None
         self._bpm = None
-        self._beats = 0
 
     def enter(self):
         self._sampler = PpgSampler(PPGSensor())
         self._detector = PeakDetector()
         self._led = Led(Pins.HEARTBEAT_LED)
         self._bpm = None
-        self._beats = 0
         self._sampler.start()
 
     def exit(self):
@@ -36,14 +34,20 @@ class HeartRateScreen(Screen):
 
     def update(self):
         self._bpm = update_bpm(self._sampler, self._detector)
-        beats = self._detector.get_beat_count()
-        if beats != self._beats:
-            self._beats = beats
-            self._led.toggle()
+        self._update_led()
         return None
+
+    def _update_led(self):
+        level = self._detector.get_signal_level()
+        if level is None:
+            self._led.off()
+            return
+        self._led.brightness(level * Ui.LED_MAX_BRIGHTNESS)
+        self._led.on()
 
     def draw(self, display):
         display.clear()
         points = self._detector.get_graph_points(Display.WIDTH)
         draw_measure_view(display, "Heart rate", self._bpm, "Press to go back", points)
         display.show()
+
