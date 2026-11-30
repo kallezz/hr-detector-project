@@ -49,11 +49,22 @@ class Display:
     I2C_FREQ = 400000
     I2C_ADDRESS = 0x3C
 
+class Storage:
+    HISTORY_FILE = "history.json"
+    HISTORY_MAX_ENTRIES = 5          # at least 3
+    FIELD_TIME = "time"              # keys of one saved measurement
+    FIELD_MEAN_HR = "mean_hr"
+    FIELD_MEAN_PPI = "mean_ppi"
+    FIELD_RMSSD = "rmssd"
+    FIELD_SDNN = "sdnn"
+    FIELD_SNS = "sns"                # only Kubios results have SNS and PNS
+    FIELD_PNS = "pns"
+
 class Network:
-    WIFI_CONNECT_TIMEOUT_S = 15
+    WIFI_CONNECT_TIMEOUT_MS = 15000
     WIFI_RETRY_COUNT = 3
+    MQTT_BROKER_HOST = "10.161.10.29"
     MQTT_PORT = 1883
-    MQTT_BROKER_HOST = "http://kmd652g11.asuscomm.com"
     MQTT_TOPIC_REQ = "kubios/request"
     MQTT_TOPIC_RES = "kubios/response"
     TOPIC_DEVICES_ADD = "database/devices/add"
@@ -64,19 +75,44 @@ class Network:
     KUBIOS_DATA_TYPE = "RRI"
     KUBIOS_ANALYSIS_TYPE = "readiness"
     NTP_HOST = "pool.ntp.org"
+    NTP_TIMEOUT_S = 3
     MQTT_KEEPALIVE_S = 60
-    KUBIOS_TIMEOUT_S = 30
+    KUBIOS_TIMEOUT_MS = 30000
 
-class Storage:
-    HISTORY_FILE = "history.json"
-    HISTORY_MAX_ENTRIES = 5          # criteria: at least 3
-    FIELD_TIME = "time"              # keys of one saved measurement
-    FIELD_MEAN_HR = "mean_hr"
-    FIELD_MEAN_PPI = "mean_ppi"
-    FIELD_RMSSD = "rmssd"
-    FIELD_SDNN = "sdnn"
-    FIELD_SNS = "sns"                # only Kubios results have SNS and PNS
-    FIELD_PNS = "pns"
+class Ntp:
+    UNIX_EPOCH_YEAR = 1970
+    EPOCH_2000_OFFSET_S = 946684800    # added only on firmware that counts from 2000
+    LOCAL_UTC_OFFSET_H = 2
+    SECONDS_PER_HOUR = 3600
+    TEXT_FORMAT = "{}.{}.{} {:02d}:{:02d}"
+
+class WifiState:
+    IDLE = "idle"
+    CONNECTING = "connecting"
+    CONNECTED = "connected"
+    FAILED = "failed"
+
+class KubiosState:
+    IDLE = "idle"
+    WAITING = "waiting"
+    DONE = "done"
+    ERROR = "error"
+
+class Kubios:
+    KEY_MAC = "mac"
+    KEY_TYPE = "type"
+    KEY_DATA = "data"
+    KEY_ANALYSIS = "analysis"
+    KEY_STATUS = "status"
+    STATUS_OK = "ok"
+    RESULT_FIELDS = (
+        (Storage.FIELD_MEAN_HR, "mean_hr_bpm"),
+        (Storage.FIELD_MEAN_PPI, "mean_rr_ms"),
+        (Storage.FIELD_RMSSD, "rmssd_ms"),
+        (Storage.FIELD_SDNN, "sdnn_ms"),
+        (Storage.FIELD_SNS, "sns_index"),
+        (Storage.FIELD_PNS, "pns_index"),
+    )
 
 class Input:
     LEFT = "left"
