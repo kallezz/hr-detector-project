@@ -1,8 +1,13 @@
+from time import ticks_diff, ticks_ms
+
+from config import Analysis
+
+
 class Measurement:
     """One PPG measurement pipeline: samples become beats, BPM and PPIs.
 
-    Shared by the heart rate and HRV screens (and later Kubios). The sampler
-    is passed in, so this module has no hardware imports.
+    Shared by the heart rate, HRV and Kubios screens. The sampler is passed
+    in, so this module has no hardware imports.
     """
 
     def __init__(self, sampler, detector, recorder):
@@ -10,12 +15,14 @@ class Measurement:
         self._detector = detector
         self._recorder = recorder
         self._bpm = None
+        self._start_ms = 0
 
     def start(self):
         """Reset all state and start sampling."""
         self._detector.reset()
         self._recorder.reset()
         self._bpm = None
+        self._start_ms = ticks_ms()
         self._sampler.start()
 
     def stop(self):
@@ -43,12 +50,25 @@ class Measurement:
     def graph_points(self, count):
         return self._detector.get_graph_points(count)
 
-    def is_done(self):
-        """True when enough PPIs are recorded for the HRV window."""
-        return self._recorder.is_done()
-
     def ppis(self):
         return self._recorder.get_ppis()
+
+    def elapsed_s(self):
+        """Whole seconds since start()."""
+        return ticks_diff(ticks_ms(), self._start_ms) // 1000
+
+    def progress_s(self):
+        """Seconds of the HRV window covered so far, for the progress text."""
+        recorded_s = sum(self._recorder.get_ppis()) // 1000
+        return min(Analysis.HRV_WINDOW_S, max(recorded_s, self.elapsed_s()))
+
+    def is_complete(self):
+        """True when the HRV window is full, or its time is up with enough PPIs."""
+        if self._recorder.is_done():
+            return True
+        limit_s = Analysis.HRV_WINDOW_S + Analysis.HRV_TIMEOUT_GRACE_S
+        enough = len(self._recorder.get_ppis()) >= Analysis.MIN_PPIS_FOR_HRV
+        return self.elapsed_s() >= limit_s and enough
 
     def _rounded_bpm(self):
         bpm = self._detector.get_bpm()

@@ -1,5 +1,3 @@
-import time
-
 from analysis.hrv import HrvAnalysis
 from config import Analysis, Display, Input, ScreenId, Ui
 from ui.assets.measure_view import draw_measure_view
@@ -13,11 +11,9 @@ class HrvScreen(Screen):
         self._measurement = measurement
         self._led = led
         self._result = None
-        self._start_ms = 0
 
     def enter(self):
         self._result = None
-        self._start_ms = time.ticks_ms()
         # The LED is shared with the heart rate screen, which changes its brightness
         self._led.brightness(Ui.LED_MAX_BRIGHTNESS)
         self._measurement.start()
@@ -36,7 +32,7 @@ class HrvScreen(Screen):
             return None
         if self._measurement.update():
             self._led.toggle()
-        if self._measurement.is_done() or self._timed_out():
+        if self._measurement.is_complete():
             self._finish()
         return None
 
@@ -48,24 +44,13 @@ class HrvScreen(Screen):
             self._draw_result(display)
         display.show()
 
-    def _elapsed_s(self):
-        return time.ticks_diff(time.ticks_ms(), self._start_ms) // 1000
-
-    def _timed_out(self):
-        """After the window plus a grace period, finish if there are enough PPIs."""
-        limit_s = Analysis.HRV_WINDOW_S + Analysis.HRV_TIMEOUT_GRACE_S
-        enough = len(self._measurement.ppis()) >= Analysis.MIN_PPIS_FOR_HRV
-        return self._elapsed_s() >= limit_s and enough
-
     def _finish(self):
         self._measurement.stop()
         self._led.off()
         self._result = HrvAnalysis(self._measurement.ppis())
 
     def _draw_measuring(self, display):
-        recorded_s = sum(self._measurement.ppis()) // 1000
-        seconds = min(Analysis.HRV_WINDOW_S, max(recorded_s, self._elapsed_s()))
-        footer = "{} / {} s".format(seconds, Analysis.HRV_WINDOW_S)
+        footer = "{} / {} s".format(self._measurement.progress_s(), Analysis.HRV_WINDOW_S)
         points = self._measurement.graph_points(Display.WIDTH)
         draw_measure_view(display, "HRV analysis", self._measurement.bpm(), footer, points)
 

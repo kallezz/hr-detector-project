@@ -1,5 +1,6 @@
-from config import Display as DisplayConfig, Input, ScreenId, Storage, Ui
+from config import Input, ScreenId, Storage, Ui
 from storage.history_store import HistoryStore
+from ui.assets.record_view import draw_record
 from ui.screen import Screen
 
 
@@ -67,14 +68,4 @@ class HistoryScreen(Screen):
 
     def _draw_detail(self, display):
         record = self._open_record
-        display.text(record.get(Storage.FIELD_TIME, ""), Ui.HISTORY_TEXT_X, 0)
-        row = 1
-        for label, key, number_format in Ui.HISTORY_FIELDS:
-            value = record.get(key)
-            if value is None:
-                continue
-            line = Ui.HISTORY_FIELD_FORMAT.format(label, number_format.format(value))
-            display.text(line, Ui.HISTORY_TEXT_X, row * DisplayConfig.LINE_HEIGHT)
-            row += 1
-        hint_y = DisplayConfig.HEIGHT - DisplayConfig.LINE_HEIGHT
-        display.text(Ui.HISTORY_HINT_TEXT, Ui.HISTORY_TEXT_X, hint_y)
+        draw_record(display, record.get(Storage.FIELD_TIME, ""), record, Ui.HISTORY_HINT_TEXT)

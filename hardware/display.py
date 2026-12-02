@@ -14,6 +14,7 @@ class Display:
             scl=Pin(Pins.OLED_SCL),
             sda=Pin(Pins.OLED_SDA),
             freq=DisplayConfig.I2C_FREQ,
+            timeout=DisplayConfig.I2C_TIMEOUT_US,
         )
         self._oled = SSD1306_I2C(
             DisplayConfig.WIDTH,
@@ -36,4 +37,13 @@ class Display:
         self._oled.blit(framebuffer, x, y)
 
     def show(self):
-        self._oled.show()
+        """Send the frame to the OLED. Returns False if the transfer failed.
+
+        A failed transfer only skips this frame. The next show() sends the whole
+        buffer again, so a short I2C glitch does not crash the program.
+        """
+        try:
+            self._oled.show()
+        except OSError:
+            return False
+        return True

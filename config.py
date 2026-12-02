@@ -50,6 +50,7 @@ class Display:
     I2C_ID = 1
     I2C_FREQ = 400000
     I2C_ADDRESS = 0x3C
+    I2C_TIMEOUT_US = 200000          # default is 50000; Wi-Fi activity can delay a transfer
 
 class Storage:
     HISTORY_FILE = "history.json"
@@ -65,8 +66,8 @@ class Storage:
 class Network:
     WIFI_CONNECT_TIMEOUT_MS = 15000
     WIFI_RETRY_COUNT = 3
-    MQTT_BROKER_HOST = "10.161.10.29"
-    MQTT_PORT = 1883
+    MQTT_BROKER_HOST = "192.168.11.253"
+    MQTT_PORT = 21883
     MQTT_TOPIC_REQ = "kubios/request"
     MQTT_TOPIC_RES = "kubios/response"
     TOPIC_DEVICES_ADD = "database/devices/add"
@@ -116,6 +117,16 @@ class Kubios:
         (Storage.FIELD_PNS, "pns_index"),
     )
 
+class KubiosStep:
+    CONNECT_WIFI = "connect_wifi"
+    SYNC_TIME = "sync_time"
+    CONNECT_MQTT = "connect_mqtt"
+    READY = "ready"
+    COLLECT = "collect"
+    SEND = "send"
+    RESULT = "result"
+    ERROR = "error"
+
 class Input:
     LEFT = "left"
     RIGHT = "right"
@@ -132,7 +143,7 @@ class ScreenId:
 class Ui:
     START_SCREEN = ScreenId.STARTUP
     LED_MAX_BRIGHTNESS = 20
-    ERROR_RETURN_TIMEOUT_S = 3       # from the error screen in the criteria
+    ERROR_RETURN_TIMEOUT_MS = 3000
     MENU_ITEMS = ("Measure HR", "HRV analysis", "Kubios", "History")
     MENU_TARGETS = (ScreenId.HEART_RATE, ScreenId.HRV, ScreenId.KUBIOS, ScreenId.HISTORY)
     MENU_X = 0
@@ -157,6 +168,24 @@ class Ui:
         ("SNS", Storage.FIELD_SNS, "{:.3f}"),
         ("PNS", Storage.FIELD_PNS, "{:.3f}"),
     )
+    KUBIOS_TITLE = "Kubios"
+    KUBIOS_BODY_ROW = 2              # rows are Display.LINE_HEIGHT tall
+    KUBIOS_HINT_ROW = 4
+    KUBIOS_STATUS_TEXT = {
+        KubiosStep.CONNECT_WIFI: "Connecting WiFi",
+        KubiosStep.SYNC_TIME: "Syncing time",
+        KubiosStep.CONNECT_MQTT: "Connecting MQTT",
+        KubiosStep.SEND: "Sending data...",
+    }
+    KUBIOS_READY_LINES = ("Place finger on", "the sensor, then", "press to start")
+    KUBIOS_READY_HINT = "Turn: back"
+    KUBIOS_COLLECT_FOOTER = "{} / {} s"
+    KUBIOS_RESULT_HINT = "Press to go back"
+    KUBIOS_ERROR_TITLE = "Error"
+    KUBIOS_ERROR_WIFI = "WiFi failed"
+    KUBIOS_ERROR_MQTT = "MQTT failed"
+    KUBIOS_ERROR_SEND = "No Kubios reply"
+    KUBIOS_ERROR_HINT_LINES = ("Press to retry", "or wait to exit")
 
 class Icons:
     SIZE = 8

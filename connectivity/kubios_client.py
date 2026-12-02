@@ -6,15 +6,17 @@ from config import Kubios, KubiosState, Network
 class KubiosClient:
     """Sends PPI data to Kubios over MQTT and waits for the analysis, step by step."""
 
-    def __init__(self, mqtt, mac):
+    def __init__(self, mqtt, wifi):
         self._mqtt = mqtt
-        self._mac = mac.lower()
+        self._wifi = wifi
+        self._mac = ""
         self._state = KubiosState.IDLE
         self._result = None
         self._sent_ms = 0
 
     def send(self, ppis):
         """Publish a request with the PPIs (ms) and start waiting for the reply."""
+        self._mac = self._wifi.mac().lower()
         self._result = None
         try:
             self._mqtt.publish_json(Network.MQTT_TOPIC_REQ, self._build_request(ppis))
