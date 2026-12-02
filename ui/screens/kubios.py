@@ -1,7 +1,5 @@
-from time import ticks_diff, ticks_ms
-
-from config import (Analysis, Display, Input, KubiosState, KubiosStep, Network,
-                    ScreenId, Storage, Ui, WifiState)
+from time import ticks_add, ticks_diff, ticks_ms
+from config import Analysis, Display, Input, KubiosState, KubiosStep, Network, ScreenId, Storage, Ui, WifiState
 from ui.assets.measure_view import draw_measure_view
 from ui.assets.record_view import draw_record
 from ui.screen import Screen
@@ -26,6 +24,8 @@ class KubiosScreen(Screen):
         self._record = None
         self._error_text = ""
         self._error_ms = 0
+        self._now_ms = 0
+        self._pulse_until_ms = None
         self._updaters = {
             KubiosStep.CONNECT_WIFI: self._update_wifi,
             KubiosStep.SYNC_TIME: self._update_sync_time,
@@ -65,7 +65,10 @@ class KubiosScreen(Screen):
         return None
 
     def update(self):
-        return self._updaters[self._step]()
+        self._now_ms = ticks_ms()
+        result = self._updaters[self._step]()
+        self._update_led_pulse(self._now_ms)
+        return result
 
     def draw(self, display):
         display.clear()
@@ -82,7 +85,19 @@ class KubiosScreen(Screen):
 
     def _stop_measuring(self):
         self._measurement.stop()
+        self._pulse_until_ms = None
         self._led.off()
+
+    def _trigger_led_pulse(self, now_ms):
+        self._led.on()
+        self._pulse_until_ms = ticks_add(now_ms, Ui.LED_PULSE_MS)
+
+    def _update_led_pulse(self, now_ms):
+        if self._pulse_until_ms is None:
+            return
+        if ticks_diff(now_ms, self._pulse_until_ms) >= 0:
+            self._led.off()
+            self._pulse_until_ms = None
 
     def _handle_ready_input(self, event):
         """A press starts collecting; turning the encoder leaves the screen."""
@@ -121,7 +136,7 @@ class KubiosScreen(Screen):
 
     def _update_collect(self):
         if self._measurement.update():
-            self._led.toggle()
+            self._trigger_led_pulse(self._now_ms)
         if self._measurement.is_complete():
             self._send()
         return None
@@ -174,8 +189,7 @@ class KubiosScreen(Screen):
         display.text(Ui.KUBIOS_READY_HINT, Ui.MENU_X, Display.HEIGHT - Display.LINE_HEIGHT)
 
     def _draw_collect(self, display):
-        footer = Ui.KUBIOS_COLLECT_FOOTER.format(
-            self._measurement.progress_s(), Analysis.HRV_WINDOW_S)
+        footer = Ui.KUBIOS_COLLECT_FOOTER.format(self._measurement.progress_s(), Analysis.HRV_WINDOW_S)
         points = self._measurement.graph_points(Display.WIDTH)
         draw_measure_view(display, Ui.KUBIOS_TITLE, self._measurement.bpm(), footer, points)
 

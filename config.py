@@ -36,7 +36,7 @@ class Analysis:
     MIN_SIGNAL_AMPLITUDE = 700
     MAX_SIGNAL_AMPLITUDE = 7000
     BEATS_TO_AVERAGE = 5
-    MAX_PPI_CHANGE_RATIO = 0.3
+    MAX_PPI_CHANGE_RATIO = 0.45
     HRV_TIMEOUT_GRACE_S = 1          # extra wait after the window before giving up
     MIN_PPIS_FOR_HRV = 2
 
@@ -143,6 +143,7 @@ class ScreenId:
 class Ui:
     START_SCREEN = ScreenId.STARTUP
     LED_MAX_BRIGHTNESS = 20
+    LED_PULSE_MS = 100
     ERROR_RETURN_TIMEOUT_MS = 3000
     MENU_ITEMS = ("Measure HR", "HRV analysis", "Kubios", "History")
     MENU_TARGETS = (ScreenId.HEART_RATE, ScreenId.HRV, ScreenId.KUBIOS, ScreenId.HISTORY)
