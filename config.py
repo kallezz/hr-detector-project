@@ -144,6 +144,7 @@ class Ui:
     START_SCREEN = ScreenId.STARTUP
     LED_MAX_BRIGHTNESS = 20
     LED_PULSE_MS = 100
+    ENCODER_PRESS_LOCKOUT_MS = 250
     ERROR_RETURN_TIMEOUT_MS = 3000
     MENU_ITEMS = ("Measure HR", "HRV analysis", "Kubios", "History")
     MENU_TARGETS = (ScreenId.HEART_RATE, ScreenId.HRV, ScreenId.KUBIOS, ScreenId.HISTORY)
@@ -187,6 +188,10 @@ class Ui:
     KUBIOS_ERROR_MQTT = "MQTT failed"
     KUBIOS_ERROR_SEND = "No Kubios reply"
     KUBIOS_ERROR_HINT_LINES = ("Press to retry", "or wait to exit")
+    HRV_TITLE = "HRV analysis"
+    HRV_BODY_ROW = 2
+    HRV_READY_LINES = ("Place finger on", "the sensor then", "press to start")
+    HRV_READY_HINT = "Turn: back"
 
 class Icons:
     SIZE = 8
