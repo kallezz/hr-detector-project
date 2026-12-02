@@ -37,6 +37,8 @@ class Analysis:
     MAX_SIGNAL_AMPLITUDE = 7000
     BEATS_TO_AVERAGE = 5
     MAX_PPI_CHANGE_RATIO = 0.3
+    HRV_TIMEOUT_GRACE_S = 1          # extra wait after the window before giving up
+    MIN_PPIS_FOR_HRV = 2
 
 class Display:
     WIDTH = 128
@@ -173,4 +175,3 @@ class StartupAnim:
     PULSE_MAX_HEIGHT = 12
     SEGMENTS_PER_FRAME = 4       # segments revealed per App frame
     HOLD_MS = 1000               # pause on the finished drawing
-

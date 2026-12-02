@@ -1,40 +1,29 @@
+import time
+
 from analysis.hrv import HrvAnalysis
-from analysis.measuring import PpgSampler, update_bpm
-from analysis.ppi_recorder import PpiRecorder
-from analysis.threshold import PeakDetector
-from config import Analysis, Display, Input, Pins, ScreenId, Ui
-from hardware.ppg_sensor import PPGSensor
-from led import Led
+from config import Analysis, Display, Input, ScreenId, Ui
 from ui.assets.measure_view import draw_measure_view
 from ui.screen import Screen
-import time
 
 
 class HrvScreen(Screen):
-    
+    """Collects a 30 s window of PPIs, then shows the basic HRV analysis."""
 
-    def __init__(self):
-        self._sampler = None
-        self._detector = None
-        self._recorder = None
-        self._led = None
-        self._bpm = None
-        self._beats = 0
+    def __init__(self, measurement, led):
+        self._measurement = measurement
+        self._led = led
         self._result = None
+        self._start_ms = 0
 
     def enter(self):
-        self._sampler = PpgSampler(PPGSensor())
-        self._detector = PeakDetector()
-        self._recorder = PpiRecorder()
-        self._led = Led(Pins.HEARTBEAT_LED)
-        self._bpm = None
-        self._beats = 0
         self._result = None
-        self._sampler.start()
         self._start_ms = time.ticks_ms()
+        # The LED is shared with the heart rate screen, which changes its brightness
+        self._led.brightness(Ui.LED_MAX_BRIGHTNESS)
+        self._measurement.start()
 
     def exit(self):
-        self._sampler.stop()
+        self._measurement.stop()
         self._led.off()
 
     def handle_input(self, event):
@@ -45,16 +34,9 @@ class HrvScreen(Screen):
     def update(self):
         if self._result is not None:
             return None
-        self._bpm = update_bpm(self._sampler, self._detector)
-        beats = self._detector.get_beat_count()
-        if beats != self._beats:
-            self._beats = beats
+        if self._measurement.update():
             self._led.toggle()
-            self._recorder.add(self._detector.get_last_ppi_ms())
-        elapsed_s = time.ticks_diff(time.ticks_ms(), self._start_ms) // 1000
-        if self._recorder.is_done() or (
-            elapsed_s >= Analysis.HRV_WINDOW_S + 1 and len(self._recorder.get_ppis()) >= 2
-        ):
+        if self._measurement.is_done() or self._timed_out():
             self._finish()
         return None
 
@@ -66,20 +48,27 @@ class HrvScreen(Screen):
             self._draw_result(display)
         display.show()
 
+    def _elapsed_s(self):
+        return time.ticks_diff(time.ticks_ms(), self._start_ms) // 1000
+
+    def _timed_out(self):
+        """After the window plus a grace period, finish if there are enough PPIs."""
+        limit_s = Analysis.HRV_WINDOW_S + Analysis.HRV_TIMEOUT_GRACE_S
+        enough = len(self._measurement.ppis()) >= Analysis.MIN_PPIS_FOR_HRV
+        return self._elapsed_s() >= limit_s and enough
+
     def _finish(self):
-        self._sampler.stop()
+        self._measurement.stop()
         self._led.off()
-        self._result = HrvAnalysis(self._recorder.get_ppis())
+        self._result = HrvAnalysis(self._measurement.ppis())
 
     def _draw_measuring(self, display):
-        recorded_s = sum(self._recorder.get_ppis()) // 1000
-        elapsed_s = time.ticks_diff(time.ticks_ms(), self._start_ms) // 1000
-        seconds = min(Analysis.HRV_WINDOW_S, max(recorded_s, elapsed_s))
+        recorded_s = sum(self._measurement.ppis()) // 1000
+        seconds = min(Analysis.HRV_WINDOW_S, max(recorded_s, self._elapsed_s()))
         footer = "{} / {} s".format(seconds, Analysis.HRV_WINDOW_S)
-        points = self._detector.get_graph_points(Display.WIDTH)
-        draw_measure_view(display, "HRV analysis", self._bpm, footer, points)
-        
-        
+        points = self._measurement.graph_points(Display.WIDTH)
+        draw_measure_view(display, "HRV analysis", self._measurement.bpm(), footer, points)
+
     def _draw_result(self, display):
         result = self._result
         display.text("HRV analysis", 0, 0)

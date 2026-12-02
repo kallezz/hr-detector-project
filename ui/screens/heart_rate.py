@@ -1,30 +1,20 @@
-from analysis.measuring import PpgSampler, update_bpm
-from analysis.threshold import PeakDetector
-from config import Display, Input, Pins, ScreenId, Ui
-from hardware.ppg_sensor import PPGSensor
-from led import Led
+from config import Display, Input, ScreenId, Ui
 from ui.assets.measure_view import draw_measure_view
 from ui.screen import Screen
 
 
 class HeartRateScreen(Screen):
+    """Live BPM and PPG graph; the LED follows the signal. A press goes back."""
 
-
-    def __init__(self):
-        self._sampler = None
-        self._detector = None
-        self._led = None
-        self._bpm = None
+    def __init__(self, measurement, led):
+        self._measurement = measurement
+        self._led = led
 
     def enter(self):
-        self._sampler = PpgSampler(PPGSensor())
-        self._detector = PeakDetector()
-        self._led = Led(Pins.HEARTBEAT_LED)
-        self._bpm = None
-        self._sampler.start()
+        self._measurement.start()
 
     def exit(self):
-        self._sampler.stop()
+        self._measurement.stop()
         self._led.off()
 
     def handle_input(self, event):
@@ -33,12 +23,12 @@ class HeartRateScreen(Screen):
         return None
 
     def update(self):
-        self._bpm = update_bpm(self._sampler, self._detector)
+        self._measurement.update()
         self._update_led()
         return None
 
     def _update_led(self):
-        level = self._detector.get_signal_level()
+        level = self._measurement.signal_level()
         if level is None:
             self._led.off()
             return
@@ -47,7 +37,7 @@ class HeartRateScreen(Screen):
 
     def draw(self, display):
         display.clear()
-        points = self._detector.get_graph_points(Display.WIDTH)
-        draw_measure_view(display, "Heart rate", self._bpm, "Press to go back", points)
+        points = self._measurement.graph_points(Display.WIDTH)
+        draw_measure_view(display, "Heart rate", self._measurement.bpm(),
+                          "Press to go back", points)
         display.show()
-
