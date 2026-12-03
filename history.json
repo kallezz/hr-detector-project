@@ -1,5 +1,1 @@
-[
-  {"time": "25.11.26 14:30", "mean_hr": 72, "mean_ppi": 833, "rmssd": 41, "sdnn": 52},
-  {"time": "25.11.26 09:05", "mean_hr": 76, "mean_ppi": 789, "rmssd": 23, "sdnn": 22, "sns": 1.234, "pns": -1.234},
-  {"time": "24.11.26 18:12", "mean_hr": 68, "mean_ppi": 882, "rmssd": 55, "sdnn": 61}
-]
+[{"pns": -1.0646635, "time": "3.12.2026 16:05", "sdnn": 64.08744, "sns": 1.1052135, "mean_ppi": 716.5715, "rmssd": 40.24685, "mean_hr": 83.732056}, {"time": "3.12.2026 16:04", "rmssd": 48.998868, "sdnn": 71.13444, "mean_hr": 76.34113, "mean_ppi": 785.9459, "patient": "Patient"}]

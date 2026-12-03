@@ -20,6 +20,7 @@ from ui.screens.heart_rate import HeartRateScreen
 from ui.screens.hrv import HrvScreen
 from ui.screens.history import HistoryScreen
 from ui.screens.kubios import KubiosScreen
+from connectivity.result_publisher import ResultPublisher
 
 
 def build_measurement():
@@ -28,21 +29,27 @@ def build_measurement():
     return Measurement(sampler, PeakDetector(), PpiRecorder())
 
 
-def build_kubios_screen(measurement, led):
-    """The Kubios screen with its network objects, each created once."""
+def build_network_screens(measurement, led):
+    """The HR, HRV and Kubios screens share one Wi-Fi, MQTT, clock and history object."""
     wifi = WifiManager()
     mqtt = MqttClient()
-    kubios = KubiosClient(mqtt, wifi)
-    return KubiosScreen(measurement, led, wifi, mqtt, kubios, NtpTime(), HistoryStore())
+    clock = NtpTime()
+    store = HistoryStore()
+    publisher = ResultPublisher(wifi, mqtt, clock)
+    heart_rate = HeartRateScreen(measurement, led, publisher)
+    hrv = HrvScreen(measurement, led, publisher, clock, store)
+    kubios = KubiosScreen(measurement, led, wifi, mqtt, KubiosClient(mqtt, wifi), clock, store)
+    return heart_rate, hrv, kubios
 
 
 def build_screens(measurement, led):
+    hr_screen, hrv_screen, kubios_screen = build_network_screens(measurement, led)
     screens = {
         ScreenId.STARTUP: StartupScreen(),
         ScreenId.MENU: MenuScreen(),
-        ScreenId.HEART_RATE: HeartRateScreen(measurement, led),
-        ScreenId.HRV: HrvScreen(measurement, led),
-        ScreenId.KUBIOS: build_kubios_screen(measurement, led),
+        ScreenId.HEART_RATE: hr_screen,
+        ScreenId.HRV: hrv_screen,
+        ScreenId.KUBIOS: kubios_screen,
         ScreenId.HISTORY: HistoryScreen(),
     }
     for screen_id, title in zip(Ui.MENU_TARGETS, Ui.MENU_ITEMS):

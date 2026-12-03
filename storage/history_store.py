@@ -25,8 +25,13 @@ class HistoryStore:
         return [record for record in records if isinstance(record, dict)]
 
     def save(self, record):
+        """Add record as the newest entry. Returns False if the file could not be written."""
         records = self.load()
         records.insert(0, record)
         del records[Storage.HISTORY_MAX_ENTRIES:]
-        with open(self._path, "w") as history_file:
-            json.dump(records, history_file)
+        try:
+            with open(self._path, "w") as history_file:
+                json.dump(records, history_file)
+        except OSError:
+            return False
+        return True

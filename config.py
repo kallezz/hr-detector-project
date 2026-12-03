@@ -62,6 +62,7 @@ class Storage:
     FIELD_SDNN = "sdnn"
     FIELD_SNS = "sns"                # only Kubios results have SNS and PNS
     FIELD_PNS = "pns"
+    FIELD_PATIENT = "patient"
 
 class Network:
     WIFI_CONNECT_TIMEOUT_MS = 15000
@@ -116,6 +117,38 @@ class Kubios:
         (Storage.FIELD_SNS, "sns_index"),
         (Storage.FIELD_PNS, "pns_index"),
     )
+
+class PublishState:
+    IDLE = "idle"
+    WIFI = "wifi"
+    TIME = "time"
+    MQTT = "mqtt"
+    DONE = "done"
+    FAILED = "failed"
+
+class Database:
+    KEY_DEVICE = "device"
+    KEY_TIMESTAMP = "timestamp"
+    KEY_TYPE = "type"
+    RECORD_TYPE_HRV = "hrv"
+    RECORD_FIELDS = (
+        (Storage.FIELD_PATIENT, "patient"),
+        (Storage.FIELD_MEAN_HR, "mean_hr"),
+        (Storage.FIELD_MEAN_PPI, "mean_ppi"),
+        (Storage.FIELD_RMSSD, "rmssd"),
+        (Storage.FIELD_SDNN, "sdnn"),
+    )
+
+class HrStep:
+    MEASURE = "measure"
+    SEND = "send"
+    RESULT = "result"
+    
+class HrvStep:
+    READY = "ready"
+    COLLECT = "collect"
+    SEND = "send"
+    RESULT = "result"
 
 class KubiosStep:
     CONNECT_WIFI = "connect_wifi"
@@ -192,6 +225,19 @@ class Ui:
     HRV_BODY_ROW = 2
     HRV_READY_LINES = ("Place finger on", "the sensor then", "press to start")
     HRV_READY_HINT = "Turn: back"
+    HR_TITLE = "Heart rate"
+    HR_MEASURE_HINT = "Press to send"
+    HR_BACK_HINT = "Press to go back"
+    HR_STATUS_ROW = 2
+    HRV_SENDING_TEXT = "Sending data..."
+    HRV_SENT_TEXT = "Data sent"
+    HRV_NOT_SENT_TEXT = "Not sent"
+    HRV_STATUS_ROW = 6
+    PUBLISH_STATUS_TEXT = {
+        PublishState.WIFI: "Connecting WiFi",
+        PublishState.TIME: "Syncing time",
+        PublishState.MQTT: "Sending data...",
+    }
 
 class Icons:
     SIZE = 8
