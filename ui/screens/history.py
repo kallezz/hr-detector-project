@@ -52,9 +52,16 @@ class HistoryScreen(Screen):
         return None
 
     def _row_labels(self):
-        labels = [record.get(Storage.FIELD_TIME, "") for record in self._records]
+        labels = [self._label(record) for record in self._records]
         labels.append(Ui.HISTORY_BACK_LABEL)
         return labels
+
+    @staticmethod
+    def _label(record):
+        """User name and date, short enough for one row together with the cursor."""
+        name = record.get(Storage.FIELD_PATIENT, Ui.HISTORY_NO_USER)
+        date = record.get(Storage.FIELD_TIME, "")[:Ui.HISTORY_DATE_CHARS]
+        return Ui.HISTORY_LABEL_FORMAT.format(name[:Ui.HISTORY_NAME_CHARS], date)
 
     def _draw_list(self, display):
         first_row = 0

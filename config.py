@@ -45,6 +45,7 @@ class Display:
     HEIGHT = 64
     COLOR_ON = 1
     LINE_HEIGHT = 8
+    CHAR_WIDTH = 8
     GRAPH_TOP = 16
     GRAPH_HEIGHT = 40
     I2C_ID = 1
@@ -55,6 +56,11 @@ class Display:
 class Storage:
     HISTORY_FILE = "history.json"
     HISTORY_MAX_ENTRIES = 5          # at least 3
+    USERS_FILE = "users.json"        # cached user list and the selected user
+    USERS_KEY = "users"
+    SELECTED_KEY = "selected_id"
+    USER_ID = "id"                   # keys of one user
+    USER_NAME = "name"
     FIELD_TIME = "time"              # keys of one saved measurement
     FIELD_MEAN_HR = "mean_hr"
     FIELD_MEAN_PPI = "mean_ppi"
@@ -62,7 +68,8 @@ class Storage:
     FIELD_SDNN = "sdnn"
     FIELD_SNS = "sns"                # only Kubios results have SNS and PNS
     FIELD_PNS = "pns"
-    FIELD_PATIENT = "patient"
+    FIELD_PATIENT = "patient"        # name of who was measured
+    FIELD_PATIENT_ID = "patient_id"  # their id in the database, when a user is selected
 
 class Network:
     WIFI_CONNECT_TIMEOUT_MS = 15000
@@ -82,6 +89,8 @@ class Network:
     NTP_TIMEOUT_S = 3
     MQTT_KEEPALIVE_S = 60
     KUBIOS_TIMEOUT_MS = 30000
+    DB_TIMEOUT_MS = 5000
+    DEVICE_NAME = "HR detector"      # name this device is registered under
 
 class Ntp:
     UNIX_EPOCH_YEAR = 1970
@@ -127,17 +136,43 @@ class PublishState:
     FAILED = "failed"
 
 class Database:
-    KEY_DEVICE = "device"
+    KEY_MAC = "mac"                  # the API identifies the device by "mac"
+    KEY_MESSAGE = "message"
+    KEY_DATA = "data"
+    KEY_DEVICE_NAME = "device_name"
     KEY_TIMESTAMP = "timestamp"
     KEY_TYPE = "type"
+    STATUS_OK = "OK"
+    API_ID = "ID"                    # keys in the patient list the API returns
+    API_NAME = "Name"
+    RECORD_TYPE_HR = "hr"
     RECORD_TYPE_HRV = "hrv"
+    RECORD_TYPE_KUBIOS = "kubios"
+    # (our field, key in the message). Of these, "patient" and "type" are not
+    # in the API docs; "patient_id" links a record to a user.
     RECORD_FIELDS = (
         (Storage.FIELD_PATIENT, "patient"),
+        (Storage.FIELD_PATIENT_ID, "patient_id"),
         (Storage.FIELD_MEAN_HR, "mean_hr"),
         (Storage.FIELD_MEAN_PPI, "mean_ppi"),
         (Storage.FIELD_RMSSD, "rmssd"),
         (Storage.FIELD_SDNN, "sdnn"),
+        (Storage.FIELD_SNS, "sns"),
+        (Storage.FIELD_PNS, "pns"),
     )
+
+class DbState:
+    IDLE = "idle"
+    WAITING = "waiting"
+    DONE = "done"
+    ERROR = "error"
+
+class UsersStep:
+    LIST = "list"
+    CONNECT_WIFI = "connect_wifi"
+    CONNECT_MQTT = "connect_mqtt"
+    FETCH = "fetch"
+    ERROR = "error"
 
 class HrStep:
     MEASURE = "measure"
@@ -172,6 +207,7 @@ class ScreenId:
     HRV = "hrv"
     KUBIOS = "kubios"
     HISTORY = "history"
+    USERS = "users"
 
 class Ui:
     START_SCREEN = ScreenId.STARTUP
@@ -179,8 +215,11 @@ class Ui:
     LED_PULSE_MS = 100
     ENCODER_PRESS_LOCKOUT_MS = 250
     ERROR_RETURN_TIMEOUT_MS = 3000
-    MENU_ITEMS = ("Measure HR", "HRV analysis", "Kubios", "History")
-    MENU_TARGETS = (ScreenId.HEART_RATE, ScreenId.HRV, ScreenId.KUBIOS, ScreenId.HISTORY)
+    TEXT_COLUMNS = Display.WIDTH // Display.CHAR_WIDTH
+    MENU_ITEMS = ("Measure HR", "HRV analysis", "Kubios", "History", "Users")
+    MENU_TARGETS = (ScreenId.HEART_RATE, ScreenId.HRV, ScreenId.KUBIOS, ScreenId.HISTORY, ScreenId.USERS)
+    MENU_USER_TEXT = "User: {}"
+    NO_USER_TEXT = "none"
     MENU_X = 0
     MENU_CURSOR = ">"
     MENU_ICON_X = 8        # cursor at MENU_X, then icon, then text
@@ -195,7 +234,12 @@ class Ui:
     HISTORY_EMPTY_TEXT = "No history yet"
     HISTORY_HINT_TEXT = "Press to go back"
     HISTORY_FIELD_FORMAT = "{}: {}"
+    HISTORY_NO_USER = "-"
+    HISTORY_DATE_CHARS = 5                 # "30.11" from "30.11.2026 14:30"
+    HISTORY_LABEL_FORMAT = "{} {}"         # user name and date
+    HISTORY_NAME_CHARS = TEXT_COLUMNS - 2 - HISTORY_DATE_CHARS   # minus cursor and space
     HISTORY_FIELDS = (
+        ("USER", Storage.FIELD_PATIENT, "{}"),
         ("MEAN HR", Storage.FIELD_MEAN_HR, "{:.0f}"),
         ("MEAN PPI", Storage.FIELD_MEAN_PPI, "{:.0f}"),
         ("RMSSD", Storage.FIELD_RMSSD, "{:.0f}"),
@@ -214,6 +258,8 @@ class Ui:
     }
     KUBIOS_READY_LINES = ("Place finger on", "the sensor, then", "press to start")
     KUBIOS_READY_HINT = "Turn: back"
+    KUBIOS_USER_ROW = 5
+    KUBIOS_USER_TEXT = "User: {}"
     KUBIOS_COLLECT_FOOTER = "{} / {} s"
     KUBIOS_RESULT_HINT = "Press to go back"
     KUBIOS_ERROR_TITLE = "Error"
@@ -221,6 +267,26 @@ class Ui:
     KUBIOS_ERROR_MQTT = "MQTT failed"
     KUBIOS_ERROR_SEND = "No Kubios reply"
     KUBIOS_ERROR_HINT_LINES = ("Press to retry", "or wait to exit")
+    USERS_TITLE = "Select user"
+    USERS_MAX = HISTORY_LIST_ROWS - 3      # the title, Refresh and Back also need a row
+    USERS_EXTRA_ROWS = 2                   # Refresh and Back
+    USERS_REFRESH_LABEL = "Refresh"
+    USERS_BACK_LABEL = "Back"
+    USERS_ACTIVE_MARK = "*"
+    USERS_NAME_CHARS = TEXT_COLUMNS - 2    # minus cursor and active mark
+    USERS_BODY_ROW = 2
+    USERS_HINT_ROW = 4
+    USERS_STATUS_TEXT = {
+        UsersStep.CONNECT_WIFI: "Connecting WiFi",
+        UsersStep.CONNECT_MQTT: "Connecting MQTT",
+        UsersStep.FETCH: "Loading users...",
+    }
+    USERS_ERROR_TITLE = "Error"
+    USERS_ERROR_WIFI = "WiFi failed"
+    USERS_ERROR_MQTT = "MQTT failed"
+    USERS_ERROR_LOAD = "No reply"
+    USERS_ERROR_EMPTY = "No users found"
+    USERS_ERROR_HINT_LINES = ("Press to retry", "or wait to exit")
     HRV_TITLE = "HRV analysis"
     HRV_BODY_ROW = 2
     HRV_READY_LINES = ("Place finger on", "the sensor then", "press to start")

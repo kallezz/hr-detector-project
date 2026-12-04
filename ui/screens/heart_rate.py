@@ -10,10 +10,11 @@ class HeartRateScreen(Screen):
     A press stops the measurement and sends the BPM with the patient name over MQTT.
     """
 
-    def __init__(self, measurement, led, publisher):
+    def __init__(self, measurement, led, publisher, saver):
         self._measurement = measurement
         self._led = led
         self._publisher = publisher
+        self._saver = saver
         self._pulse_until_ms = None
         self._step = HrStep.MEASURE
         self._sent = False
@@ -71,7 +72,7 @@ class HeartRateScreen(Screen):
         self._measurement.stop()
         self._pulse_until_ms = None
         self._led.off()
-        record = {Storage.FIELD_PATIENT: self._patient_name(), Storage.FIELD_MEAN_HR: bpm}
+        record = self._saver.tag({Storage.FIELD_MEAN_HR: bpm})
         self._publisher.start(record, Database.RECORD_TYPE_HR)
         self._step = HrStep.SEND
         return None
@@ -85,10 +86,6 @@ class HeartRateScreen(Screen):
         """True once the Sent / Not sent message has been shown long enough."""
         waited_ms = ticks_diff(ticks_ms(), self._shown_since_ms)
         return waited_ms >= Ui.ERROR_RETURN_TIMEOUT_MS
-
-    def _patient_name(self):
-        """The one place that decides who was measured; a user system can replace it."""
-        return Ui.PATIENT_NAME
 
     def _trigger_led_pulse(self, now_ms):
         self._led.on()

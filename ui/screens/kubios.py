@@ -1,5 +1,6 @@
 from time import ticks_add, ticks_diff, ticks_ms
-from config import Analysis, Display, Input, KubiosState, KubiosStep, Network, ScreenId, Storage, Ui, WifiState
+from config import (Analysis, Database, Display, Input, KubiosState, KubiosStep, Network,
+                    ScreenId, Storage, Ui, WifiState)
 from ui.assets.measure_view import draw_measure_view
 from ui.assets.record_view import draw_record
 from ui.screen import Screen
@@ -12,14 +13,16 @@ class KubiosScreen(Screen):
     update method and a draw method, looked up from the dictionaries below.
     """
 
-    def __init__(self, measurement, led, wifi, mqtt, kubios, clock, store):
+    def __init__(self, measurement, led, wifi, mqtt, kubios, clock, publisher, saver):
         self._measurement = measurement
         self._led = led
         self._wifi = wifi
         self._mqtt = mqtt
         self._kubios = kubios
         self._clock = clock
-        self._store = store
+        self._publisher = publisher
+        self._saver = saver
+        self._user_text = ""
         self._step = KubiosStep.CONNECT_WIFI
         self._record = None
         self._error_text = ""
@@ -80,6 +83,7 @@ class KubiosScreen(Screen):
         self._stop_measuring()
         self._mqtt.disconnect()
         self._record = None
+        self._user_text = Ui.KUBIOS_USER_TEXT.format(self._saver.user_name())[:Ui.TEXT_COLUMNS]
         self._wifi.start()
         self._step = KubiosStep.CONNECT_WIFI
 
@@ -155,11 +159,10 @@ class KubiosScreen(Screen):
         return None
 
     def _finish(self):
-        """Show the result. Save it with a timestamp when the clock is synced."""
-        record = dict(self._kubios.result())
-        if self._clock.is_synced():
-            record[Storage.FIELD_TIME] = self._clock.local_text()
-            self._store.save(record)
+        """Show the result. Tag it with the user, save it and send it to the database."""
+        record = self._saver.tag(dict(self._kubios.result()))
+        self._saver.save(record)
+        self._publisher.publish_now(record, Database.RECORD_TYPE_KUBIOS)
         self._record = record
         self._step = KubiosStep.RESULT
 
@@ -186,6 +189,7 @@ class KubiosScreen(Screen):
         for index, line in enumerate(Ui.KUBIOS_READY_LINES):
             row = Ui.KUBIOS_BODY_ROW + index
             display.text(line, Ui.MENU_X, row * Display.LINE_HEIGHT)
+        display.text(self._user_text, Ui.MENU_X, Ui.KUBIOS_USER_ROW * Display.LINE_HEIGHT)
         display.text(Ui.KUBIOS_READY_HINT, Ui.MENU_X, Display.HEIGHT - Display.LINE_HEIGHT)
 
     def _draw_collect(self, display):

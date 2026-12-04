@@ -1,4 +1,4 @@
-from config import Input, Ui, Display
+from config import Display, Input, Storage, Ui
 from ui.screen import Screen
 from ui.assets.icons import MenuIcons
 
@@ -6,10 +6,17 @@ from ui.assets.icons import MenuIcons
 class MenuScreen(Screen):
     """Main menu: turn to move the selection, press to open a screen."""
 
-    def __init__(self):
+    def __init__(self, users):
         self._selected = 0
         self._icons = MenuIcons()
-        self._selected = 0
+        self._users = users
+        self._user_text = ""
+
+    def enter(self):
+        """Read the active user once, not on every frame."""
+        user = self._users.selected()
+        name = Ui.NO_USER_TEXT if user is None else user[Storage.USER_NAME]
+        self._user_text = Ui.MENU_USER_TEXT.format(name)[:Ui.TEXT_COLUMNS]
 
     def handle_input(self, event):
         if event == Input.RIGHT:
@@ -28,4 +35,5 @@ class MenuScreen(Screen):
                 display.text(Ui.MENU_CURSOR, Ui.MENU_X, y)
             display.blit(self._icons.for_screen(Ui.MENU_TARGETS[index]), Ui.MENU_ICON_X, y)
             display.text(item, Ui.MENU_TEXT_X, y)
+        display.text(self._user_text, Ui.MENU_X, Display.HEIGHT - Display.LINE_HEIGHT)
         display.show()

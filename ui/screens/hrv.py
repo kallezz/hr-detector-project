@@ -13,12 +13,11 @@ class HrvScreen(Screen):
     state machine over HrvStep.
     """
 
-    def __init__(self, measurement, led, publisher, clock, store):
+    def __init__(self, measurement, led, publisher, saver):
         self._measurement = measurement
         self._led = led
         self._publisher = publisher
-        self._clock = clock
-        self._store = store
+        self._saver = saver
         self._step = HrvStep.READY
         self._result = None
         self._record = None
@@ -96,12 +95,11 @@ class HrvScreen(Screen):
 
     def _update_send(self):
         state = self._publisher.update()
+        self._publish_state = state
         if state == PublishState.DONE:
             self._finish_sending(True)
         elif state == PublishState.FAILED:
             self._finish_sending(False)
-        state = self._publisher.update()
-        self._publish_state = state
 
     def _trigger_led_pulse(self, now_ms):
         self._led.on()
@@ -127,24 +125,17 @@ class HrvScreen(Screen):
     def _finish_sending(self, sent):
         """Save the result with a timestamp when the clock is synced, then show it."""
         self._sent = sent
-        if self._clock.is_synced():
-            self._record[Storage.FIELD_TIME] = self._clock.local_text()
-            self._store.save(self._record)
+        self._saver.save(self._record)
         self._step = HrvStep.RESULT
 
     def _build_record(self):
         result = self._result
-        return {
-            Storage.FIELD_PATIENT: self._patient_name(),
+        return self._saver.tag({
             Storage.FIELD_MEAN_HR: result.mean_hr,
             Storage.FIELD_MEAN_PPI: result.mean_ppi,
             Storage.FIELD_RMSSD: result.rmssd,
             Storage.FIELD_SDNN: result.sdnn,
-        }
-
-    def _patient_name(self):
-        """The one place that decides who was measured; a user system can replace it."""
-        return Ui.PATIENT_NAME
+        })
 
     def _draw_ready(self, display):
         display.text(Ui.HRV_TITLE, Ui.MENU_X, 0)
