@@ -45,13 +45,3 @@ class Encoder:
             self._pressed = False
             return True
         return False
-
-
-if __name__ == "__main__":
-    # Debug only: turn and press the encoder and watch the console
-    encoder = Encoder()
-    while True:
-        if encoder.has_turn():
-            print("turn", encoder.read_turn())
-        if encoder.was_pressed():
-            print("press")
