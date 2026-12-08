@@ -2,8 +2,6 @@ from config import Analysis
 
 
 class PpiRecorder:
-    
-
     def __init__(self):
         self._min_ppi = 60000 // Analysis.MAX_PLAUSIBLE_BPM
         self._max_ppi = 60000 // Analysis.MIN_PLAUSIBLE_BPM
@@ -15,7 +13,6 @@ class PpiRecorder:
         self._previous = None
 
     def add(self, ppi):
-    
         if ppi is None:
             return
         previous = self._previous
