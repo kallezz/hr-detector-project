@@ -1,6 +1,5 @@
 from fifo import Fifo
 from piotimer import Piotimer
-
 from config import Sampling
 
 
