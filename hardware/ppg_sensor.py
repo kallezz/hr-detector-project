@@ -8,7 +8,3 @@ class PPGSensor:
     
     def read(self):
         return self._adc.read_u16()
-
-if __name__ == "__main__":
-    while True:
-        print(PPGSensor().read())
