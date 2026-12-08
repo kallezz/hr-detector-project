@@ -35,7 +35,7 @@ class WifiManager:
 
     def mac(self):
         """The device MAC as a hex string, used to identify the Pico in MQTT messages."""
-        return ubinascii.hexlify(self._wlan.config("mac")).decode()
+        return ubinascii.hexlify(self._wlan.config("mac")).decode().upper()
 
     def _begin_attempt(self):
         self._attempts += 1

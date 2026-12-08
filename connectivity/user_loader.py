@@ -16,7 +16,7 @@ class UserLoader:
 
     def request_users(self):
         """Register this device (repeating it is harmless), then ask for the users."""
-        self._mac = self._wifi.mac().lower()
+        self._mac = self._wifi.mac()
         self._users = []
         device = {Database.KEY_MAC: self._mac, Database.KEY_DEVICE_NAME: Network.DEVICE_NAME}
         try:
@@ -56,7 +56,7 @@ class UserLoader:
         """Use the patient list meant for this device; ignore every other reply."""
         if not isinstance(payload, dict):
             return
-        if str(payload.get(Database.KEY_MAC, "")).lower() != self._mac:
+        if str(payload.get(Database.KEY_MAC, "")) != self._mac:
             return
         data = payload.get(Database.KEY_DATA)
         if payload.get(Database.KEY_MESSAGE) == Database.STATUS_OK and isinstance(data, list):

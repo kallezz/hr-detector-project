@@ -16,7 +16,7 @@ class KubiosClient:
 
     def send(self, ppis):
         """Publish a request with the PPIs (ms) and start waiting for the reply."""
-        self._mac = self._wifi.mac().lower()
+        self._mac = self._wifi.mac()
         self._result = None
         try:
             self._mqtt.publish_json(Network.MQTT_TOPIC_REQ, self._build_request(ppis))
@@ -71,7 +71,7 @@ class KubiosClient:
     def _is_mine(self, payload):
         if not isinstance(payload, dict):
             return False
-        return str(payload.get(Kubios.KEY_MAC, "")).lower() == self._mac
+        return str(payload.get(Kubios.KEY_MAC, "")) == self._mac
 
     def _parse(self, payload):
         data = payload.get(Kubios.KEY_DATA)
