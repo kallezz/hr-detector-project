@@ -219,4 +219,4 @@ Rules:
 
 ## Team
 
-Add the group members and the course information here.
+Kalle, Hannu, Joonas
