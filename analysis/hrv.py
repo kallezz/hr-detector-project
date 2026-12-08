@@ -2,8 +2,6 @@ from math import sqrt
 
 
 class HrvAnalysis:
-    
-
     def __init__(self, ppis):
         self.mean_ppi = sum(ppis) / len(ppis)
         self.mean_hr = 60000 / self.mean_ppi
