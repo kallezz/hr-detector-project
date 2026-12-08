@@ -19,14 +19,11 @@ class Encoder:
 
 class Sampling:
     RATE_HZ = 250
-    FIFO_DEPTH = 64          # how many samples you read per batch
-    BUTTON_DEBOUNCE_MS = 200
     FIFO_SIZE = 256
 
 class Analysis:
     MIN_PLAUSIBLE_BPM = 30
     MAX_PLAUSIBLE_BPM = 240
-    BPM_UPDATE_INTERVAL_S = 3        # criteria: at least once per 5 s
     PEAK_THRESHOLD_RATIO = 0.7       # tune against real data
     MIN_PEAK_DISTANCE_MS = 250
     HRV_WINDOW_S = 30                # criteria: at least 30 s
